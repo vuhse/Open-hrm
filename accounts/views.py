@@ -1,8 +1,7 @@
 from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-from rest_framework import viewsets
-from rest_framework.decorators import action, api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.status import (
@@ -14,12 +13,10 @@ from rest_framework.status import (
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .models import Department, User
-from .permissions import IsHRorAdmin
-from .serializers import DepartmentSerializer, UserSerializer
+from .models import User
 
 
-def get_tokens(user: User) -> dict[str, str]:
+def get_tokens(user: User):
     refresh = RefreshToken.for_user(user)
     return {
         "refresh": str(refresh),
@@ -113,36 +110,3 @@ def logout_view(request):
         )
 
     return Response({"message": "Logged out"}, status=HTTP_205_RESET_CONTENT)
-
-
-class DepartmentViewSet(viewsets.ModelViewSet):
-    serializer_class = DepartmentSerializer
-    queryset = Department.objects.select_related("manager").order_by("name")
-
-    def get_permissions(self):
-        if self.action in {"create", "update", "partial_update", "destroy"}:
-            return [IsHRorAdmin()]
-        return [IsAuthenticated()]
-
-
-class UserViewSet(viewsets.ModelViewSet):
-    serializer_class = UserSerializer
-    queryset = User.objects.select_related("department", "manager")
-
-    def get_permissions(self):
-        if self.action == "me":
-            return [IsAuthenticated()]
-        if self.action in {"create", "update", "partial_update", "destroy"}:
-            return [IsHRorAdmin()]
-        return [IsAuthenticated()]
-
-    @action(detail=False, methods=["get", "patch"], url_path="me")
-    def me(self, request):
-        if request.method == "GET":
-            serializer = self.get_serializer(request.user)
-            return Response(serializer.data)
-
-        serializer = self.get_serializer(request.user, data=request.data, partial=True)
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
-        return Response(serializer.data)
