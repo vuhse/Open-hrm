@@ -41,7 +41,7 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt',
     'rest_framework_simplejwt.token_blacklist',
     'drf_spectacular',
-    'accounts'
+    'accounts.apps.AccountsConfig',
 ]
 
 MIDDLEWARE = [
@@ -177,5 +177,3 @@ SPECTACULAR_SETTINGS = {
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
 }
-
-AUTH_USER_MODEL = ('accounts.User')
